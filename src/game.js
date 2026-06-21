@@ -113,6 +113,7 @@ const RIVAL_LEVELS = {
 
 const STORAGE_KEY = "dan-formula-1-save";
 const GARAGE_VERSION = 2;
+const WALLET_VERSION = 2;
 const TOURNAMENT_COOLDOWN_MS = 2 * 60 * 1000;
 const DUEL_COOLDOWN_MS = 2 * 60 * 1000;
 const TOURNAMENTS_BEFORE_COOLDOWN = 3;
@@ -985,8 +986,9 @@ function normalizeSave(rawSave) {
   const legacyTournament = Number.isFinite(rawSave.lastTournamentAt) ? rawSave.lastTournamentAt : 0;
   const legacyCompetition = Number.isFinite(rawSave.lastCompetitionAt) ? rawSave.lastCompetitionAt : 0;
   const resetGarage = rawSave.garageVersion !== GARAGE_VERSION;
+  const resetWallet = rawSave.walletVersion !== WALLET_VERSION;
   const nextSave = {
-    coins: Number.isFinite(rawSave.coins) ? rawSave.coins : 0,
+    coins: resetWallet || !Number.isFinite(rawSave.coins) ? 0 : rawSave.coins,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
     ownedCars: resetGarage || !Array.isArray(rawSave.ownedCars) ? ["aramco"] : rawSave.ownedCars,
     lastTournamentCooldownAt: Number.isFinite(rawSave.lastTournamentCooldownAt)
@@ -1000,10 +1002,11 @@ function normalizeSave(rawSave) {
       ? THREE.MathUtils.clamp(rawSave.duelRuns, 0, DUELS_BEFORE_COOLDOWN - 1)
       : 0,
     garageVersion: GARAGE_VERSION,
+    walletVersion: WALLET_VERSION,
   };
   if (!nextSave.ownedCars.includes("aramco")) nextSave.ownedCars.push("aramco");
   nextSave.ownedCars = nextSave.ownedCars.filter((carKey) => CARS[carKey]);
-  if (resetGarage) {
+  if (resetGarage || resetWallet) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSave));
   }
   return nextSave;
