@@ -610,12 +610,26 @@ function handleBarrierCollision(nearest, difficulty) {
 
   const side = Math.sign(nearest.lateral);
   const corrected = nearest.center.clone().addScaledVector(nearest.normal, side * limit);
+  const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
+  const outwardForce = forward.dot(nearest.normal) * side;
   state.position.x = corrected.x;
   state.position.z = corrected.z;
   state.position.y = CAR_HEIGHT;
   state.lateral = side * limit;
-  state.speed *= 0.62;
-  damageCar(difficulty.crash * 0.38, "Удар о барьер. Болид остался на трассе.");
+
+  if (outwardForce > 0.04) {
+    const lapDirection = Math.sign(forward.dot(nearest.tangent)) || 1;
+    const slide = nearest.tangent
+      .clone()
+      .multiplyScalar(lapDirection)
+      .addScaledVector(nearest.normal, -side * 0.28)
+      .normalize();
+    state.heading = Math.atan2(slide.x, slide.z);
+  }
+
+  state.speed *= outwardForce > 0.25 ? 0.72 : 0.86;
+  if (keys.has("KeyW")) state.speed = Math.max(state.speed, 4.2);
+  damageCar(difficulty.crash * 0.28, "Удар о барьер. Машина скользит вдоль края, можно вырулить.");
 }
 
 function updateLapDistance(progress) {
