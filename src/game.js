@@ -98,11 +98,11 @@ const CARS = {
 };
 
 const RIVALS = {
-  comet: { name: "Comet Bot", reward: 20, bonusTime: 10, primary: 0xffffff, secondary: 0x2b65ff },
-  storm: { name: "Storm Bot", reward: 50, bonusTime: 4, primary: 0xf97316, secondary: 0x111111 },
-  shadow: { name: "Shadow Bot", reward: 90, bonusTime: -3, primary: 0x111827, secondary: 0xa78bfa },
-  silver: { name: "Silver Bot", reward: 120, bonusTime: -8, primary: 0xd1d5db, secondary: 0x0f172a },
-  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -14, primary: 0x67e8f9, secondary: 0xffffff },
+  comet: { name: "Comet Bot", reward: 20, bonusTime: 10, adapt: 0.35, primary: 0xffffff, secondary: 0x2b65ff },
+  storm: { name: "Storm Bot", reward: 50, bonusTime: 4, adapt: 0.55, primary: 0xf97316, secondary: 0x111111 },
+  shadow: { name: "Shadow Bot", reward: 90, bonusTime: -3, adapt: 0.95, primary: 0x111827, secondary: 0xa78bfa },
+  silver: { name: "Silver Bot", reward: 120, bonusTime: -8, adapt: 1.15, primary: 0xd1d5db, secondary: 0x0f172a },
+  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -14, adapt: 1.55, primary: 0x67e8f9, secondary: 0xffffff },
 };
 
 const RIVAL_LEVELS = {
@@ -787,6 +787,8 @@ function createBot(config, offset, index, bonusTime) {
     offset,
     progress: 0,
     finishTime: Math.max(18, track.botBaseTime + bonusTime + index * 1.6 + Math.random() * 2.5),
+    adapt: config.adapt ?? 0.75,
+    targetLead: config.name === "Diamond Bot" ? 0.08 : config.name === "Shadow Bot" ? 0.035 : 0.015,
   };
 }
 
@@ -798,7 +800,16 @@ function clearBots() {
 function updateBots(delta) {
   if (state.mode !== "tournament" && state.mode !== "duel") return;
   bots.forEach((bot) => {
-    bot.progress = Math.min(0.999, bot.progress + delta / bot.finishTime);
+    const baseRate = 1 / bot.finishTime;
+    const playerProgress = Math.min(state.distanceAroundLap + state.progress, 1);
+    const botProgress = bot.progress;
+    const playerSpeedFactor = THREE.MathUtils.clamp(state.speed / 36, 0.35, 1.8);
+    const gap = playerProgress - botProgress;
+    const chaseBoost = THREE.MathUtils.clamp(gap + bot.targetLead, 0, 0.22) * bot.adapt * 3.7;
+    const playerPaceBoost = Math.max(0, playerSpeedFactor - 0.75) * bot.adapt * 0.52;
+    const overtakeBoost = gap > -0.02 ? bot.adapt * 0.22 : 0;
+    const rate = baseRate * (1 + chaseBoost + playerPaceBoost + overtakeBoost);
+    bot.progress = Math.min(0.999, bot.progress + delta * rate);
     const center = curve.getPointAt(bot.progress);
     const tangent = curve.getTangentAt(bot.progress).normalize();
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
