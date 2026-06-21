@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dan Formula 1</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main id="game-shell">
+      <canvas id="game-canvas" aria-label="3D Formula racing game"></canvas>
+
+      <section id="menu" class="panel">
+        <div class="brand">
+          <span class="badge">3D Browser Race</span>
+          <h1>Dan Formula 1</h1>
+          <p>Выбери болид, трассу и сложность. Нажми W, чтобы стартовать, и побей свой рекорд.</p>
+        </div>
+
+        <div class="control-grid">
+          <label>
+            Трасса
+            <select id="track-select">
+              <option value="rookie">Rookie Ring - простая</option>
+              <option value="speedway">Sharp Speedway - средняя</option>
+              <option value="grandprix">Grand Prix Spiral - сложная</option>
+            </select>
+          </label>
+
+          <label>
+            Сложность
+            <select id="difficulty-select">
+              <option value="easy">Легко</option>
+              <option value="normal" selected>Нормально</option>
+              <option value="hard">Сложно</option>
+            </select>
+          </label>
+
+          <label>
+            Машина
+            <select id="car-select">
+              <option value="ferrari">Ferrari - красная</option>
+              <option value="mercedes">Mercedes - синяя</option>
+              <option value="aramco">Aramco - зелёная</option>
+              <option value="redbull">Red Bull - чёрно-жёлтая</option>
+            </select>
+          </label>
+        </div>
+
+        <button id="start-button" type="button">Начать гонку</button>
+      </section>
+
+      <section id="hud" class="hud" aria-live="polite">
+        <div>
+          <span>Время</span>
+          <strong id="time-label">00:00.000</strong>
+        </div>
+        <div>
+          <span>Рекорд</span>
+          <strong id="record-label">--:--.---</strong>
+        </div>
+        <div>
+          <span>Монеты</span>
+          <strong id="coins-label">0</strong>
+        </div>
+        <div>
+          <span>Скорость</span>
+          <strong id="speed-label">0</strong>
+        </div>
+        <div>
+          <span>Болид</span>
+          <strong id="health-label">100%</strong>
+        </div>
+      </section>
+
+      <section id="message" class="message hidden"></section>
+
+      <section id="help" class="help">
+        <kbd>W</kbd><span>газ</span>
+        <kbd>W W</kbd><span>ускорение</span>
+        <kbd>A</kbd><span>влево</span>
+        <kbd>S</kbd><span>тормоз / пит-стоп</span>
+        <kbd>D</kbd><span>вправо</span>
+        <kbd>Esc</kbd><span>меню</span>
+      </section>
+    </main>
+
+    <script type="module" src="src/game.js"></script>
+  </body>
+</html>
