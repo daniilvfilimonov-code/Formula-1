@@ -98,21 +98,24 @@ const CARS = {
 };
 
 const RIVALS = {
-  comet: { name: "Comet Bot", primary: 0xffffff, secondary: 0x2b65ff },
-  storm: { name: "Storm Bot", primary: 0xf97316, secondary: 0x111111 },
-  shadow: { name: "Shadow Bot", primary: 0x111827, secondary: 0xa78bfa },
-  silver: { name: "Silver Bot", primary: 0xd1d5db, secondary: 0x0f172a },
+  comet: { name: "Comet Bot", reward: 20, bonusTime: 14, primary: 0xffffff, secondary: 0x2b65ff },
+  storm: { name: "Storm Bot", reward: 50, bonusTime: 8, primary: 0xf97316, secondary: 0x111111 },
+  shadow: { name: "Shadow Bot", reward: 90, bonusTime: 3, primary: 0x111827, secondary: 0xa78bfa },
+  silver: { name: "Silver Bot", reward: 120, bonusTime: -1, primary: 0xd1d5db, secondary: 0x0f172a },
+  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -4, primary: 0x67e8f9, secondary: 0xffffff },
 };
 
 const RIVAL_LEVELS = {
-  easy: { name: "Лёгкий", bonusTime: 12, reward: 35 },
-  normal: { name: "Средний", bonusTime: 4, reward: 70 },
-  hard: { name: "Сложный", bonusTime: -5, reward: 120 },
+  easy: { name: "Лёгкий", bonusTime: 8 },
+  normal: { name: "Средний", bonusTime: 0 },
+  hard: { name: "Сложный", bonusTime: -6 },
 };
 
 const STORAGE_KEY = "dan-formula-1-save";
 const GARAGE_VERSION = 2;
-const COMPETITION_COOLDOWN_MS = 3 * 60 * 1000;
+const TOURNAMENT_COOLDOWN_MS = 3 * 60 * 1000;
+const DUEL_COOLDOWN_MS = 2 * 60 * 1000;
+const DUELS_BEFORE_COOLDOWN = 3;
 const CAR_HEIGHT = 0.58;
 const keys = new Set();
 let save = normalizeSave(loadSave());
@@ -174,7 +177,7 @@ function populateSelects() {
     .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
     .join("");
   rivalSelect.innerHTML = Object.entries(RIVALS)
-    .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
+    .map(([key, config]) => `<option value="${key}">${config.name} - ${config.reward} монет</option>`)
     .join("");
 }
 
@@ -442,8 +445,13 @@ function startRace(mode) {
     return;
   }
 
-  if ((mode === "tournament" || mode === "duel") && competitionCooldownLeft() > 0) {
-    showMessage(`Соревнование будет доступно через ${formatCooldown(competitionCooldownLeft())}.`);
+  if (mode === "tournament" && tournamentCooldownLeft() > 0) {
+    showMessage(`Турнир будет доступен через ${formatCooldown(tournamentCooldownLeft())}.`);
+    return;
+  }
+
+  if (mode === "duel" && duelCooldownLeft() > 0) {
+    showMessage(`Дуэль будет доступна через ${formatCooldown(duelCooldownLeft())}.`);
     return;
   }
 
@@ -453,8 +461,17 @@ function startRace(mode) {
   state.countdown = 3.25;
   clearBots();
 
-  if (mode === "tournament" || mode === "duel") {
-    save.lastCompetitionAt = Date.now();
+  if (mode === "tournament") {
+    save.lastTournamentAt = Date.now();
+    persistSave();
+  }
+
+  if (mode === "duel") {
+    save.duelRuns += 1;
+    if (save.duelRuns >= DUELS_BEFORE_COOLDOWN) {
+      save.lastDuelCooldownAt = Date.now();
+      save.duelRuns = 0;
+    }
     persistSave();
   }
 
@@ -719,14 +736,21 @@ function finishRace(track) {
 function finishCompetition() {
   const bestBotTime = Math.min(...bots.map((bot) => bot.finishTime));
   const won = state.elapsed < bestBotTime;
-  const reward = state.mode === "duel" ? RIVAL_LEVELS[rivalDifficultySelect.value].reward : 100;
+  const key = recordKey();
+  const previous = save.records[key];
+  const isRecord = !previous || state.elapsed < previous;
+  if (isRecord) save.records[key] = state.elapsed;
+
+  const reward = state.mode === "duel" ? RIVALS[rivalSelect.value].reward : 100;
   if (won) save.coins += reward;
   persistSave();
   refreshUi();
   const modeName = state.mode === "duel" ? "Дуэль окончена" : "Турнир окончен";
   showMessage(
     `<strong>${modeName}!</strong> Твоё время ${formatTime(state.elapsed)}, ` +
-      `лучший бот ${formatTime(bestBotTime)}. ${won ? `Победа! +${reward} монет.` : "Бот быстрее, монеты не начислены."}`,
+      `лучший бот ${formatTime(bestBotTime)}. ` +
+      `${isRecord ? "Новый рекорд! " : ""}` +
+      `${won ? `Победа! +${reward} монет.` : "Бот быстрее, монеты не начислены."}`,
   );
   setTimeout(() => menu.classList.remove("hidden"), 1400);
 }
@@ -746,7 +770,7 @@ function spawnDuelBot() {
   clearBots();
   const rival = RIVALS[rivalSelect.value];
   const level = RIVAL_LEVELS[rivalDifficultySelect.value];
-  bots = [createBot(rival, -3.6, 0, level.bonusTime)];
+  bots = [createBot(rival, -3.6, 0, rival.bonusTime + level.bonusTime)];
 }
 
 function createBot(config, offset, index, bonusTime) {
@@ -858,19 +882,26 @@ function updateShopInfo() {
     ? `${selectedCar.name} уже доступна.`
     : `Нужно ${selectedCar.price} монет. Сейчас у тебя ${save.coins}.`;
   startButton.disabled = !owned;
-  tournamentButton.disabled = !owned || competitionCooldownLeft() > 0;
-  duelButton.disabled = !owned || competitionCooldownLeft() > 0;
+  tournamentButton.disabled = !owned || tournamentCooldownLeft() > 0;
+  duelButton.disabled = !owned || duelCooldownLeft() > 0;
 }
 
 function updateCompetitionInfo() {
-  const left = competitionCooldownLeft();
-  tournamentInfo.textContent =
-    left > 0
-      ? `Соревнование снова доступно через ${formatCooldown(left)}.`
-      : "Турнир: 4 бота, победа +100. Дуэль: выбери одного бота и сложность.";
+  const tournamentLeft = tournamentCooldownLeft();
+  const duelLeft = duelCooldownLeft();
+  const duelsLeft = DUELS_BEFORE_COOLDOWN - save.duelRuns;
+  if (duelLeft > 0) {
+    tournamentInfo.textContent =
+      `Дуэль снова доступна через ${formatCooldown(duelLeft)}. ` +
+      `Турнир: ${tournamentLeft > 0 ? formatCooldown(tournamentLeft) : "доступен"}.`;
+  } else {
+    tournamentInfo.textContent =
+      `Дуэль: осталось ${duelsLeft} из ${DUELS_BEFORE_COOLDOWN} до перерыва. ` +
+      `Награда зависит от бота: Comet 20, Storm 50, Shadow 90, Silver 120, Diamond 150.`;
+  }
   if (!state.running) {
-    tournamentButton.disabled = !ownsSelectedCar() || left > 0;
-    duelButton.disabled = !ownsSelectedCar() || left > 0;
+    tournamentButton.disabled = !ownsSelectedCar() || tournamentLeft > 0;
+    duelButton.disabled = !ownsSelectedCar() || duelLeft > 0;
   }
 }
 
@@ -878,8 +909,12 @@ function ownsSelectedCar() {
   return save.ownedCars.includes(carSelect.value);
 }
 
-function competitionCooldownLeft() {
-  return Math.max(0, save.lastCompetitionAt + COMPETITION_COOLDOWN_MS - Date.now());
+function tournamentCooldownLeft() {
+  return Math.max(0, save.lastTournamentAt + TOURNAMENT_COOLDOWN_MS - Date.now());
+}
+
+function duelCooldownLeft() {
+  return Math.max(0, save.lastDuelCooldownAt + DUEL_COOLDOWN_MS - Date.now());
 }
 
 function recordKey() {
@@ -921,14 +956,19 @@ function loadSave() {
 
 function normalizeSave(rawSave) {
   const legacyTournament = Number.isFinite(rawSave.lastTournamentAt) ? rawSave.lastTournamentAt : 0;
+  const legacyCompetition = Number.isFinite(rawSave.lastCompetitionAt) ? rawSave.lastCompetitionAt : 0;
   const resetGarage = rawSave.garageVersion !== GARAGE_VERSION;
   const nextSave = {
     coins: Number.isFinite(rawSave.coins) ? rawSave.coins : 0,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
     ownedCars: resetGarage || !Array.isArray(rawSave.ownedCars) ? ["aramco"] : rawSave.ownedCars,
-    lastCompetitionAt: Number.isFinite(rawSave.lastCompetitionAt)
-      ? rawSave.lastCompetitionAt
-      : legacyTournament,
+    lastTournamentAt: Number.isFinite(rawSave.lastTournamentAt)
+      ? rawSave.lastTournamentAt
+      : legacyCompetition || legacyTournament,
+    lastDuelCooldownAt: Number.isFinite(rawSave.lastDuelCooldownAt) ? rawSave.lastDuelCooldownAt : 0,
+    duelRuns: Number.isFinite(rawSave.duelRuns)
+      ? THREE.MathUtils.clamp(rawSave.duelRuns, 0, DUELS_BEFORE_COOLDOWN - 1)
+      : 0,
     garageVersion: GARAGE_VERSION,
   };
   if (!nextSave.ownedCars.includes("aramco")) nextSave.ownedCars.push("aramco");
