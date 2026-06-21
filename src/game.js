@@ -26,7 +26,7 @@ const TRACKS = {
     name: "Rookie Ring",
     reward: 10,
     roadWidth: 18,
-    botBaseTime: 48,
+    botBaseTime: 34,
     points: [
       [0, 0, 56],
       [48, 0, 36],
@@ -41,7 +41,7 @@ const TRACKS = {
     name: "Sharp Speedway",
     reward: 20,
     roadWidth: 17,
-    botBaseTime: 64,
+    botBaseTime: 46,
     points: [
       [0, 0, 68],
       [52, 0, 48],
@@ -58,7 +58,7 @@ const TRACKS = {
     name: "Grand Prix Spiral",
     reward: 30,
     roadWidth: 16,
-    botBaseTime: 92,
+    botBaseTime: 66,
     points: [
       [0, 0, 82],
       [58, 0, 58],
@@ -98,17 +98,17 @@ const CARS = {
 };
 
 const RIVALS = {
-  comet: { name: "Comet Bot", reward: 20, bonusTime: 18, primary: 0xffffff, secondary: 0x2b65ff },
-  storm: { name: "Storm Bot", reward: 50, bonusTime: 10, primary: 0xf97316, secondary: 0x111111 },
-  shadow: { name: "Shadow Bot", reward: 90, bonusTime: 3, primary: 0x111827, secondary: 0xa78bfa },
-  silver: { name: "Silver Bot", reward: 120, bonusTime: -3, primary: 0xd1d5db, secondary: 0x0f172a },
-  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -7, primary: 0x67e8f9, secondary: 0xffffff },
+  comet: { name: "Comet Bot", reward: 20, bonusTime: 10, primary: 0xffffff, secondary: 0x2b65ff },
+  storm: { name: "Storm Bot", reward: 50, bonusTime: 4, primary: 0xf97316, secondary: 0x111111 },
+  shadow: { name: "Shadow Bot", reward: 90, bonusTime: -3, primary: 0x111827, secondary: 0xa78bfa },
+  silver: { name: "Silver Bot", reward: 120, bonusTime: -8, primary: 0xd1d5db, secondary: 0x0f172a },
+  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -14, primary: 0x67e8f9, secondary: 0xffffff },
 };
 
 const RIVAL_LEVELS = {
-  easy: { name: "Лёгкий", bonusTime: 8 },
+  easy: { name: "Лёгкий", bonusTime: 5 },
   normal: { name: "Средний", bonusTime: 0 },
-  hard: { name: "Сложный", bonusTime: -6 },
+  hard: { name: "Сложный", bonusTime: -8 },
 };
 
 const STORAGE_KEY = "dan-formula-1-save";
@@ -786,7 +786,7 @@ function createBot(config, offset, index, bonusTime) {
     model,
     offset,
     progress: 0,
-    finishTime: Math.max(22, track.botBaseTime + bonusTime + index * 2.4 + Math.random() * 4),
+    finishTime: Math.max(18, track.botBaseTime + bonusTime + index * 1.6 + Math.random() * 2.5),
   };
 }
 
