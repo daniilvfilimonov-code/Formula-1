@@ -111,6 +111,7 @@ const RIVAL_LEVELS = {
 };
 
 const STORAGE_KEY = "dan-formula-1-save";
+const GARAGE_VERSION = 2;
 const COMPETITION_COOLDOWN_MS = 3 * 60 * 1000;
 const CAR_HEIGHT = 0.58;
 const keys = new Set();
@@ -920,16 +921,21 @@ function loadSave() {
 
 function normalizeSave(rawSave) {
   const legacyTournament = Number.isFinite(rawSave.lastTournamentAt) ? rawSave.lastTournamentAt : 0;
+  const resetGarage = rawSave.garageVersion !== GARAGE_VERSION;
   const nextSave = {
     coins: Number.isFinite(rawSave.coins) ? rawSave.coins : 0,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
-    ownedCars: Array.isArray(rawSave.ownedCars) ? rawSave.ownedCars : ["aramco"],
+    ownedCars: resetGarage || !Array.isArray(rawSave.ownedCars) ? ["aramco"] : rawSave.ownedCars,
     lastCompetitionAt: Number.isFinite(rawSave.lastCompetitionAt)
       ? rawSave.lastCompetitionAt
       : legacyTournament,
+    garageVersion: GARAGE_VERSION,
   };
   if (!nextSave.ownedCars.includes("aramco")) nextSave.ownedCars.push("aramco");
   nextSave.ownedCars = nextSave.ownedCars.filter((carKey) => CARS[carKey]);
+  if (resetGarage) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSave));
+  }
   return nextSave;
 }
 
