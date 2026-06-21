@@ -98,11 +98,11 @@ const CARS = {
 };
 
 const RIVALS = {
-  comet: { name: "Comet Bot", reward: 20, bonusTime: 14, primary: 0xffffff, secondary: 0x2b65ff },
-  storm: { name: "Storm Bot", reward: 50, bonusTime: 8, primary: 0xf97316, secondary: 0x111111 },
+  comet: { name: "Comet Bot", reward: 20, bonusTime: 18, primary: 0xffffff, secondary: 0x2b65ff },
+  storm: { name: "Storm Bot", reward: 50, bonusTime: 10, primary: 0xf97316, secondary: 0x111111 },
   shadow: { name: "Shadow Bot", reward: 90, bonusTime: 3, primary: 0x111827, secondary: 0xa78bfa },
-  silver: { name: "Silver Bot", reward: 120, bonusTime: -1, primary: 0xd1d5db, secondary: 0x0f172a },
-  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -4, primary: 0x67e8f9, secondary: 0xffffff },
+  silver: { name: "Silver Bot", reward: 120, bonusTime: -3, primary: 0xd1d5db, secondary: 0x0f172a },
+  diamond: { name: "Diamond Bot", reward: 150, bonusTime: -7, primary: 0x67e8f9, secondary: 0xffffff },
 };
 
 const RIVAL_LEVELS = {
@@ -113,9 +113,10 @@ const RIVAL_LEVELS = {
 
 const STORAGE_KEY = "dan-formula-1-save";
 const GARAGE_VERSION = 2;
-const TOURNAMENT_COOLDOWN_MS = 3 * 60 * 1000;
+const TOURNAMENT_COOLDOWN_MS = 2 * 60 * 1000;
 const DUEL_COOLDOWN_MS = 2 * 60 * 1000;
-const DUELS_BEFORE_COOLDOWN = 3;
+const TOURNAMENTS_BEFORE_COOLDOWN = 3;
+const DUELS_BEFORE_COOLDOWN = 4;
 const CAR_HEIGHT = 0.58;
 const keys = new Set();
 let save = normalizeSave(loadSave());
@@ -462,7 +463,11 @@ function startRace(mode) {
   clearBots();
 
   if (mode === "tournament") {
-    save.lastTournamentAt = Date.now();
+    save.tournamentRuns += 1;
+    if (save.tournamentRuns >= TOURNAMENTS_BEFORE_COOLDOWN) {
+      save.lastTournamentCooldownAt = Date.now();
+      save.tournamentRuns = 0;
+    }
     persistSave();
   }
 
@@ -889,14 +894,20 @@ function updateShopInfo() {
 function updateCompetitionInfo() {
   const tournamentLeft = tournamentCooldownLeft();
   const duelLeft = duelCooldownLeft();
+  const tournamentsLeft = TOURNAMENTS_BEFORE_COOLDOWN - save.tournamentRuns;
   const duelsLeft = DUELS_BEFORE_COOLDOWN - save.duelRuns;
   if (duelLeft > 0) {
     tournamentInfo.textContent =
       `Дуэль снова доступна через ${formatCooldown(duelLeft)}. ` +
       `Турнир: ${tournamentLeft > 0 ? formatCooldown(tournamentLeft) : "доступен"}.`;
+  } else if (tournamentLeft > 0) {
+    tournamentInfo.textContent =
+      `Турнир снова доступен через ${formatCooldown(tournamentLeft)}. ` +
+      `Дуэль: осталось ${duelsLeft} из ${DUELS_BEFORE_COOLDOWN} до перерыва.`;
   } else {
     tournamentInfo.textContent =
-      `Дуэль: осталось ${duelsLeft} из ${DUELS_BEFORE_COOLDOWN} до перерыва. ` +
+      `Турнир: осталось ${tournamentsLeft} из ${TOURNAMENTS_BEFORE_COOLDOWN}. ` +
+      `Дуэль: осталось ${duelsLeft} из ${DUELS_BEFORE_COOLDOWN}. ` +
       `Награда зависит от бота: Comet 20, Storm 50, Shadow 90, Silver 120, Diamond 150.`;
   }
   if (!state.running) {
@@ -910,7 +921,7 @@ function ownsSelectedCar() {
 }
 
 function tournamentCooldownLeft() {
-  return Math.max(0, save.lastTournamentAt + TOURNAMENT_COOLDOWN_MS - Date.now());
+  return Math.max(0, save.lastTournamentCooldownAt + TOURNAMENT_COOLDOWN_MS - Date.now());
 }
 
 function duelCooldownLeft() {
@@ -962,10 +973,13 @@ function normalizeSave(rawSave) {
     coins: Number.isFinite(rawSave.coins) ? rawSave.coins : 0,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
     ownedCars: resetGarage || !Array.isArray(rawSave.ownedCars) ? ["aramco"] : rawSave.ownedCars,
-    lastTournamentAt: Number.isFinite(rawSave.lastTournamentAt)
-      ? rawSave.lastTournamentAt
+    lastTournamentCooldownAt: Number.isFinite(rawSave.lastTournamentCooldownAt)
+      ? rawSave.lastTournamentCooldownAt
       : legacyCompetition || legacyTournament,
     lastDuelCooldownAt: Number.isFinite(rawSave.lastDuelCooldownAt) ? rawSave.lastDuelCooldownAt : 0,
+    tournamentRuns: Number.isFinite(rawSave.tournamentRuns)
+      ? THREE.MathUtils.clamp(rawSave.tournamentRuns, 0, TOURNAMENTS_BEFORE_COOLDOWN - 1)
+      : 0,
     duelRuns: Number.isFinite(rawSave.duelRuns)
       ? THREE.MathUtils.clamp(rawSave.duelRuns, 0, DUELS_BEFORE_COOLDOWN - 1)
       : 0,
