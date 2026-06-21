@@ -7,9 +7,11 @@ const startButton = document.querySelector("#start-button");
 const tournamentButton = document.querySelector("#tournament-button");
 const duelButton = document.querySelector("#duel-button");
 const buyButton = document.querySelector("#buy-button");
+const buyAccessoryButton = document.querySelector("#buy-accessory-button");
 const trackSelect = document.querySelector("#track-select");
 const difficultySelect = document.querySelector("#difficulty-select");
 const carSelect = document.querySelector("#car-select");
+const accessorySelect = document.querySelector("#accessory-select");
 const rivalSelect = document.querySelector("#rival-select");
 const rivalDifficultySelect = document.querySelector("#rival-difficulty-select");
 const timeLabel = document.querySelector("#time-label");
@@ -19,6 +21,7 @@ const speedLabel = document.querySelector("#speed-label");
 const healthLabel = document.querySelector("#health-label");
 const modeLabel = document.querySelector("#mode-label");
 const shopInfo = document.querySelector("#shop-info");
+const accessoryInfo = document.querySelector("#accessory-info");
 const tournamentInfo = document.querySelector("#tournament-info");
 
 const TRACKS = {
@@ -97,6 +100,19 @@ const CARS = {
   ferrari: { name: "Ferrari", price: 10000, primary: 0xd71920, secondary: 0xfff2f2 },
 };
 
+const ACCESSORIES = {
+  none: { name: "Нет аксессуара", price: 0, kind: "none" },
+  pirate: { name: "Пиратская шляпа", price: 10, kind: "hat", color: 0x111111 },
+  halo: { name: "Светящийся нимб", price: 50, kind: "halo", color: 0xfff176 },
+  spoiler: { name: "Золотой спойлер", price: 100, kind: "spoiler", color: 0xffcf39 },
+  greenTrail: { name: "Зелёный след", price: 500, kind: "trail", trailColor: 0x39ff88 },
+  starTrail: { name: "Звёздный след", price: 1000, kind: "trail", trailColor: 0xfff7a8 },
+  crown: { name: "Корона чемпиона", price: 2000, kind: "crown", color: 0xffd700 },
+  ghostTrail: { name: "Призрачный след", price: 4000, kind: "trail", trailColor: 0x9ad7ff },
+  lightningTrail: { name: "Молниевый след", price: 8000, kind: "trail", trailColor: 0x9b5cff },
+  diamondAura: { name: "Diamond Aura", price: 10000, kind: "diamond", color: 0x67e8f9, trailColor: 0x67e8f9 },
+};
+
 const RIVALS = {
   comet: { name: "Comet Bot", reward: 20, bonusTime: 10, adapt: 0.35, primary: 0xffffff, secondary: 0x2b65ff },
   storm: { name: "Storm Bot", reward: 50, bonusTime: 4, adapt: 0.55, primary: 0xf97316, secondary: 0x111111 },
@@ -133,6 +149,8 @@ let curveLength = 1;
 let roadWidth = 10;
 let trackSamples = [];
 let bots = [];
+let trailPieces = [];
+let trailTimer = 0;
 let lastWPress = 0;
 let boostTimer = 0;
 
@@ -153,6 +171,7 @@ function init() {
 
   addWorld();
   populateSelects();
+  accessorySelect.value = save.selectedAccessory || "none";
   buildTrack(TRACKS[trackSelect.value]);
   buildCar(CARS[carSelect.value]);
   resetCarToStart();
@@ -167,15 +186,20 @@ function init() {
   tournamentButton.addEventListener("click", () => startRace("tournament"));
   duelButton.addEventListener("click", () => startRace("duel"));
   buyButton.addEventListener("click", buySelectedCar);
+  buyAccessoryButton.addEventListener("click", buySelectedAccessory);
   trackSelect.addEventListener("change", previewSelection);
   difficultySelect.addEventListener("change", refreshUi);
   carSelect.addEventListener("change", previewSelection);
+  accessorySelect.addEventListener("change", previewSelection);
   rivalSelect.addEventListener("change", refreshUi);
   rivalDifficultySelect.addEventListener("change", refreshUi);
 }
 
 function populateSelects() {
   carSelect.innerHTML = Object.entries(CARS)
+    .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
+    .join("");
+  accessorySelect.innerHTML = Object.entries(ACCESSORIES)
     .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
     .join("");
   rivalSelect.innerHTML = Object.entries(RIVALS)
@@ -242,6 +266,7 @@ function addWorld() {
 function buildTrack(track) {
   if (trackGroup) scene.remove(trackGroup);
   clearBots();
+  clearTrail();
   trackGroup = new THREE.Group();
   scene.add(trackGroup);
 
@@ -382,6 +407,7 @@ function addPitStop(group, path, pitT, width) {
 function buildCar(config) {
   if (car) scene.remove(car);
   car = createCarModel(config, 1);
+  applyAccessoryToCar(car, selectedAccessoryConfig());
   scene.add(car);
 }
 
@@ -441,6 +467,65 @@ function createCarModel(config, scale) {
   return group;
 }
 
+function applyAccessoryToCar(group, accessory) {
+  if (accessory.kind === "none" || accessory.kind === "trail") return;
+
+  if (accessory.kind === "hat") {
+    const material = new THREE.MeshStandardMaterial({ color: accessory.color, roughness: 0.55 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.12, 24), material);
+    brim.position.set(0, 1.55, 0.05);
+    group.add(brim);
+
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.38, 24), material);
+    top.position.set(0, 1.78, 0.05);
+    group.add(top);
+    return;
+  }
+
+  if (accessory.kind === "halo") {
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(0.72, 0.055, 10, 36),
+      new THREE.MeshStandardMaterial({ color: accessory.color, emissive: accessory.color, emissiveIntensity: 0.5 }),
+    );
+    halo.position.set(0, 1.92, 0.02);
+    halo.rotation.x = Math.PI / 2;
+    group.add(halo);
+    return;
+  }
+
+  if (accessory.kind === "spoiler") {
+    const spoiler = new THREE.Mesh(
+      new THREE.BoxGeometry(4.2, 0.16, 0.55),
+      new THREE.MeshStandardMaterial({ color: accessory.color, roughness: 0.28, metalness: 0.25 }),
+    );
+    spoiler.position.set(0, 1.5, -2.35);
+    spoiler.castShadow = true;
+    group.add(spoiler);
+    return;
+  }
+
+  if (accessory.kind === "crown" || accessory.kind === "diamond") {
+    const material = new THREE.MeshStandardMaterial({
+      color: accessory.color,
+      emissive: accessory.kind === "diamond" ? accessory.color : 0x000000,
+      emissiveIntensity: accessory.kind === "diamond" ? 0.35 : 0,
+      roughness: 0.25,
+      metalness: 0.35,
+    });
+    const base = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.055, 8, 24), material);
+    base.position.set(0, 1.65, 0.03);
+    base.rotation.x = Math.PI / 2;
+    group.add(base);
+
+    for (let i = 0; i < 5; i += 1) {
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.34, 8), material);
+      const angle = (i / 5) * Math.PI * 2;
+      spike.position.set(Math.cos(angle) * 0.34, 1.84, Math.sin(angle) * 0.18 + 0.03);
+      group.add(spike);
+    }
+  }
+}
+
 function startRace(mode) {
   if (!ownsSelectedCar()) {
     showMessage("Сначала купи эту машину или выбери бесплатную Aramco.");
@@ -493,6 +578,10 @@ function startRace(mode) {
 
 function previewSelection() {
   buildTrack(TRACKS[trackSelect.value]);
+  if (ownsSelectedAccessory()) {
+    save.selectedAccessory = accessorySelect.value;
+    persistSave();
+  }
   buildCar(CARS[carSelect.value]);
   resetCarToStart();
   refreshUi();
@@ -513,6 +602,32 @@ function buySelectedCar() {
   save.ownedCars.push(carKey);
   persistSave();
   showMessage(`${selectedCar.name} куплена! Можно выходить на старт.`);
+  refreshUi();
+}
+
+function buySelectedAccessory() {
+  const accessoryKey = accessorySelect.value;
+  const selectedAccessory = ACCESSORIES[accessoryKey];
+  if (save.ownedAccessories.includes(accessoryKey)) {
+    save.selectedAccessory = accessoryKey;
+    persistSave();
+    buildCar(CARS[carSelect.value]);
+    resetCarToStart();
+    showMessage(`${selectedAccessory.name} выбран.`);
+    refreshUi();
+    return;
+  }
+  if (save.coins < selectedAccessory.price) {
+    showMessage(`Не хватает монет. Нужно ${selectedAccessory.price}, у тебя ${save.coins}.`);
+    return;
+  }
+  save.coins -= selectedAccessory.price;
+  save.ownedAccessories.push(accessoryKey);
+  save.selectedAccessory = accessoryKey;
+  persistSave();
+  buildCar(CARS[carSelect.value]);
+  resetCarToStart();
+  showMessage(`${selectedAccessory.name} куплен и установлен.`);
   refreshUi();
 }
 
@@ -559,6 +674,7 @@ function update(delta) {
     }
   }
   updateCamera(delta);
+  updateTrail(delta);
   updateHud();
   updateCompetitionInfo();
 }
@@ -607,6 +723,7 @@ function updateDriving(delta) {
   updateLapDistance(state.progress);
   updatePitStop(track, delta);
   placeCar();
+  emitAccessoryTrail(delta);
 }
 
 function findNearestTrackPoint(position) {
@@ -877,7 +994,9 @@ function refreshUi() {
   coinsLabel.textContent = save.coins;
   updateRecordLabel();
   updateCarSelect();
+  updateAccessorySelect();
   updateShopInfo();
+  updateAccessoryInfo();
   updateCompetitionInfo();
 }
 
@@ -895,6 +1014,16 @@ function updateCarSelect() {
   });
 }
 
+function updateAccessorySelect() {
+  Array.from(accessorySelect.options).forEach((option) => {
+    const accessoryConfig = ACCESSORIES[option.value];
+    const owned = save.ownedAccessories.includes(option.value);
+    option.textContent = owned
+      ? `${accessoryConfig.name} - куплен`
+      : `${accessoryConfig.name} - ${accessoryConfig.price} монет`;
+  });
+}
+
 function updateShopInfo() {
   const selectedCar = CARS[carSelect.value];
   const owned = ownsSelectedCar();
@@ -906,6 +1035,16 @@ function updateShopInfo() {
   startButton.disabled = !owned;
   tournamentButton.disabled = !owned || tournamentCooldownLeft() > 0;
   duelButton.disabled = !owned || duelCooldownLeft() > 0;
+}
+
+function updateAccessoryInfo() {
+  const selectedAccessory = ACCESSORIES[accessorySelect.value];
+  const owned = ownsSelectedAccessory();
+  buyAccessoryButton.disabled = owned ? false : save.coins < selectedAccessory.price;
+  buyAccessoryButton.textContent = owned ? "Выбрать аксессуар" : `Купить за ${selectedAccessory.price}`;
+  accessoryInfo.textContent = owned
+    ? `${selectedAccessory.name} можно поставить на машину.`
+    : `Нужно ${selectedAccessory.price} монет. Чем дороже, тем заметнее эффект.`;
 }
 
 function updateCompetitionInfo() {
@@ -935,6 +1074,68 @@ function updateCompetitionInfo() {
 
 function ownsSelectedCar() {
   return save.ownedCars.includes(carSelect.value);
+}
+
+function ownsSelectedAccessory() {
+  return save.ownedAccessories.includes(accessorySelect.value);
+}
+
+function selectedAccessoryConfig() {
+  const key = save.ownedAccessories.includes(accessorySelect.value)
+    ? accessorySelect.value
+    : save.selectedAccessory;
+  return ACCESSORIES[key] || ACCESSORIES.none;
+}
+
+function emitAccessoryTrail(delta) {
+  const accessory = selectedAccessoryConfig();
+  const trailColor = accessory.trailColor;
+  if (!trailColor || state.speed < 4) return;
+
+  trailTimer += delta;
+  if (trailTimer < 0.055) return;
+  trailTimer = 0;
+
+  const backward = new THREE.Vector3(-Math.sin(state.heading), 0, -Math.cos(state.heading));
+  const piece = new THREE.Mesh(
+    new THREE.CircleGeometry(accessory.kind === "diamond" ? 0.62 : 0.46, 18),
+    new THREE.MeshBasicMaterial({
+      color: trailColor,
+      transparent: true,
+      opacity: accessory.kind === "diamond" ? 0.72 : 0.52,
+      depthWrite: false,
+    }),
+  );
+  piece.rotation.x = -Math.PI / 2;
+  piece.position.copy(state.position).addScaledVector(backward, 3.1);
+  piece.position.y = 0.08;
+  scene.add(piece);
+  trailPieces.push({ mesh: piece, life: 0.85, maxLife: 0.85 });
+}
+
+function updateTrail(delta) {
+  for (let i = trailPieces.length - 1; i >= 0; i -= 1) {
+    const piece = trailPieces[i];
+    piece.life -= delta;
+    piece.mesh.material.opacity = Math.max(0, piece.life / piece.maxLife) * 0.55;
+    piece.mesh.scale.multiplyScalar(1 + delta * 0.6);
+    if (piece.life <= 0) {
+      scene.remove(piece.mesh);
+      piece.mesh.geometry.dispose();
+      piece.mesh.material.dispose();
+      trailPieces.splice(i, 1);
+    }
+  }
+}
+
+function clearTrail() {
+  trailPieces.forEach((piece) => {
+    scene.remove(piece.mesh);
+    piece.mesh.geometry.dispose();
+    piece.mesh.material.dispose();
+  });
+  trailPieces = [];
+  trailTimer = 0;
 }
 
 function tournamentCooldownLeft() {
@@ -991,6 +1192,8 @@ function normalizeSave(rawSave) {
     coins: resetWallet || !Number.isFinite(rawSave.coins) ? 0 : rawSave.coins,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
     ownedCars: resetGarage || !Array.isArray(rawSave.ownedCars) ? ["aramco"] : rawSave.ownedCars,
+    ownedAccessories: Array.isArray(rawSave.ownedAccessories) ? rawSave.ownedAccessories : ["none"],
+    selectedAccessory: typeof rawSave.selectedAccessory === "string" ? rawSave.selectedAccessory : "none",
     lastTournamentCooldownAt: Number.isFinite(rawSave.lastTournamentCooldownAt)
       ? rawSave.lastTournamentCooldownAt
       : legacyCompetition || legacyTournament,
@@ -1006,6 +1209,11 @@ function normalizeSave(rawSave) {
   };
   if (!nextSave.ownedCars.includes("aramco")) nextSave.ownedCars.push("aramco");
   nextSave.ownedCars = nextSave.ownedCars.filter((carKey) => CARS[carKey]);
+  if (!nextSave.ownedAccessories.includes("none")) nextSave.ownedAccessories.push("none");
+  nextSave.ownedAccessories = nextSave.ownedAccessories.filter((accessoryKey) => ACCESSORIES[accessoryKey]);
+  if (!nextSave.ownedAccessories.includes(nextSave.selectedAccessory)) {
+    nextSave.selectedAccessory = "none";
+  }
   if (resetGarage || resetWallet) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(nextSave));
   }
