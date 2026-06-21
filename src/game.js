@@ -805,10 +805,15 @@ function updateBots(delta) {
     const botProgress = bot.progress;
     const playerSpeedFactor = THREE.MathUtils.clamp(state.speed / 36, 0.35, 1.8);
     const gap = playerProgress - botProgress;
-    const chaseBoost = THREE.MathUtils.clamp(gap + bot.targetLead, 0, 0.22) * bot.adapt * 3.7;
-    const playerPaceBoost = Math.max(0, playerSpeedFactor - 0.75) * bot.adapt * 0.52;
+    const chaseBoost = THREE.MathUtils.clamp(gap + bot.targetLead, -0.16, 0.24) * bot.adapt * 3.45;
+    const playerPaceBoost = (playerSpeedFactor - 0.9) * bot.adapt * 0.48;
     const overtakeBoost = gap > -0.02 ? bot.adapt * 0.22 : 0;
-    const rate = baseRate * (1 + chaseBoost + playerPaceBoost + overtakeBoost);
+    const paceMultiplier = THREE.MathUtils.clamp(
+      1 + chaseBoost + playerPaceBoost + overtakeBoost,
+      0.42,
+      2.85,
+    );
+    const rate = baseRate * paceMultiplier;
     bot.progress = Math.min(0.999, bot.progress + delta * rate);
     const center = curve.getPointAt(bot.progress);
     const tangent = curve.getTangentAt(bot.progress).normalize();
