@@ -5,10 +5,13 @@ const menu = document.querySelector("#menu");
 const message = document.querySelector("#message");
 const startButton = document.querySelector("#start-button");
 const tournamentButton = document.querySelector("#tournament-button");
+const duelButton = document.querySelector("#duel-button");
 const buyButton = document.querySelector("#buy-button");
 const trackSelect = document.querySelector("#track-select");
 const difficultySelect = document.querySelector("#difficulty-select");
 const carSelect = document.querySelector("#car-select");
+const rivalSelect = document.querySelector("#rival-select");
+const rivalDifficultySelect = document.querySelector("#rival-difficulty-select");
 const timeLabel = document.querySelector("#time-label");
 const recordLabel = document.querySelector("#record-label");
 const coinsLabel = document.querySelector("#coins-label");
@@ -22,74 +25,94 @@ const TRACKS = {
   rookie: {
     name: "Rookie Ring",
     reward: 10,
-    roadWidth: 13,
-    botBaseTime: 35,
+    roadWidth: 18,
+    botBaseTime: 48,
     points: [
-      [0, 0, 45],
-      [42, 0, 22],
-      [46, 1, -24],
-      [9, 0, -47],
-      [-38, 0, -33],
-      [-48, 0, 24],
+      [0, 0, 56],
+      [48, 0, 36],
+      [58, 0, -14],
+      [18, 0, -54],
+      [-42, 0, -42],
+      [-58, 0, 24],
     ],
-    pit: 0.1,
+    pit: 0.11,
   },
   speedway: {
     name: "Sharp Speedway",
     reward: 20,
-    roadWidth: 11,
-    botBaseTime: 48,
+    roadWidth: 17,
+    botBaseTime: 64,
     points: [
-      [0, 0, 58],
-      [44, 0, 36],
-      [30, 1, 5],
-      [58, 0, -26],
-      [6, 0, -60],
-      [-36, 2, -34],
-      [-56, 0, 16],
-      [-24, 0, 45],
+      [0, 0, 68],
+      [52, 0, 48],
+      [34, 0, 14],
+      [70, 0, -28],
+      [14, 0, -70],
+      [-42, 0, -44],
+      [-70, 0, 18],
+      [-28, 0, 56],
     ],
     pit: 0.08,
   },
   grandprix: {
     name: "Grand Prix Spiral",
     reward: 30,
-    roadWidth: 10,
-    botBaseTime: 72,
+    roadWidth: 16,
+    botBaseTime: 92,
     points: [
-      [0, 0, 72],
-      [48, 6, 48],
-      [28, 10, 18],
-      [70, 4, -12],
-      [42, -4, -58],
-      [8, -7, -34],
-      [22, 1, -6],
-      [-14, 7, 16],
-      [-66, 2, -18],
-      [-48, -5, -62],
-      [-12, -2, -72],
-      [-72, 5, 38],
-      [-24, 0, 64],
+      [0, 0, 82],
+      [58, 0, 58],
+      [34, 0, 22],
+      [82, 0, -12],
+      [52, 0, -70],
+      [12, 0, -44],
+      [30, 0, -8],
+      [-18, 0, 18],
+      [-78, 0, -20],
+      [-54, 0, -72],
+      [-10, 0, -84],
+      [-82, 0, 44],
+      [-30, 0, 76],
     ],
     pit: 0.055,
   },
 };
 
 const DIFFICULTIES = {
-  easy: { name: "Легко", grip: 1.25, topSpeed: 38, crash: 10 },
-  normal: { name: "Нормально", grip: 1, topSpeed: 46, crash: 15 },
-  hard: { name: "Сложно", grip: 0.8, topSpeed: 55, crash: 22 },
+  easy: { name: "Легко", grip: 1.35, topSpeed: 30, acceleration: 15, brake: 30, crash: 6 },
+  normal: { name: "Нормально", grip: 1.12, topSpeed: 36, acceleration: 17, brake: 32, crash: 9 },
+  hard: { name: "Сложно", grip: 0.96, topSpeed: 42, acceleration: 19, brake: 34, crash: 13 },
 };
 
 const CARS = {
   aramco: { name: "Aramco", price: 0, primary: 0x00a676, secondary: 0xb7ffd8 },
-  mercedes: { name: "Mercedes", price: 50, primary: 0x00a3e0, secondary: 0xd8f8ff },
+  comet: { name: "Comet GP", price: 10, primary: 0xffffff, secondary: 0x2b65ff },
+  nebula: { name: "Nebula Sprint", price: 50, primary: 0x6d4cff, secondary: 0xf6f2ff },
+  solaris: { name: "Solaris Veloce", price: 100, primary: 0xff8b1a, secondary: 0x111111 },
   redbull: { name: "Red Bull", price: 500, primary: 0x111318, secondary: 0xffc400 },
-  ferrari: { name: "Ferrari", price: 1000, primary: 0xd71920, secondary: 0xfff2f2 },
+  aurora: { name: "Aurora Apex", price: 1000, primary: 0x22d3ee, secondary: 0x0f172a },
+  phantom: { name: "Phantom RS", price: 2000, primary: 0x1f2937, secondary: 0xf8fafc },
+  titan: { name: "Titan Storm", price: 4000, primary: 0x8b5a2b, secondary: 0xffdf7e },
+  mercedes: { name: "Mercedes", price: 8000, primary: 0x00a3e0, secondary: 0xd8f8ff },
+  ferrari: { name: "Ferrari", price: 10000, primary: 0xd71920, secondary: 0xfff2f2 },
+};
+
+const RIVALS = {
+  comet: { name: "Comet Bot", primary: 0xffffff, secondary: 0x2b65ff },
+  storm: { name: "Storm Bot", primary: 0xf97316, secondary: 0x111111 },
+  shadow: { name: "Shadow Bot", primary: 0x111827, secondary: 0xa78bfa },
+  silver: { name: "Silver Bot", primary: 0xd1d5db, secondary: 0x0f172a },
+};
+
+const RIVAL_LEVELS = {
+  easy: { name: "Лёгкий", bonusTime: 12, reward: 35 },
+  normal: { name: "Средний", bonusTime: 4, reward: 70 },
+  hard: { name: "Сложный", bonusTime: -5, reward: 120 },
 };
 
 const STORAGE_KEY = "dan-formula-1-save";
-const TOURNAMENT_COOLDOWN_MS = 7 * 60 * 1000;
+const COMPETITION_COOLDOWN_MS = 3 * 60 * 1000;
+const CAR_HEIGHT = 0.58;
 const keys = new Set();
 let save = normalizeSave(loadSave());
 let state = createInitialState();
@@ -116,13 +139,14 @@ function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x81b7dc);
-  scene.fog = new THREE.Fog(0x81b7dc, 90, 260);
+  scene.background = new THREE.Color(0x83bde8);
+  scene.fog = new THREE.Fog(0x83bde8, 120, 300);
 
   camera = new THREE.PerspectiveCamera(64, 1, 0.1, 900);
   clock = new THREE.Clock();
 
   addWorld();
+  populateSelects();
   buildTrack(TRACKS[trackSelect.value]);
   buildCar(CARS[carSelect.value]);
   resetCarToStart();
@@ -135,21 +159,36 @@ function init() {
   window.addEventListener("keyup", (event) => keys.delete(event.code));
   startButton.addEventListener("click", () => startRace("solo"));
   tournamentButton.addEventListener("click", () => startRace("tournament"));
+  duelButton.addEventListener("click", () => startRace("duel"));
   buyButton.addEventListener("click", buySelectedCar);
   trackSelect.addEventListener("change", previewSelection);
   difficultySelect.addEventListener("change", refreshUi);
   carSelect.addEventListener("change", previewSelection);
+  rivalSelect.addEventListener("change", refreshUi);
+  rivalDifficultySelect.addEventListener("change", refreshUi);
+}
+
+function populateSelects() {
+  carSelect.innerHTML = Object.entries(CARS)
+    .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
+    .join("");
+  rivalSelect.innerHTML = Object.entries(RIVALS)
+    .map(([key, config]) => `<option value="${key}">${config.name}</option>`)
+    .join("");
 }
 
 function createInitialState() {
   return {
     mode: "solo",
     running: false,
+    raceActive: false,
     startedTimer: false,
     finished: false,
+    countdown: 0,
     position: new THREE.Vector3(),
     heading: 0,
     progress: 0,
+    progressBeforeLapCheck: 0,
     distanceAroundLap: 0,
     lateral: 0,
     speed: 0,
@@ -165,32 +204,32 @@ function addWorld() {
   const hemi = new THREE.HemisphereLight(0xdcecff, 0x2c392d, 1.8);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+  const sun = new THREE.DirectionalLight(0xffffff, 2.3);
   sun.position.set(-60, 90, 25);
   sun.castShadow = true;
-  sun.shadow.camera.left = -160;
-  sun.shadow.camera.right = 160;
-  sun.shadow.camera.top = 160;
-  sun.shadow.camera.bottom = -160;
+  sun.shadow.camera.left = -180;
+  sun.shadow.camera.right = 180;
+  sun.shadow.camera.top = 180;
+  sun.shadow.camera.bottom = -180;
   scene.add(sun);
 
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(700, 700, 1, 1),
+    new THREE.PlaneGeometry(760, 760, 1, 1),
     new THREE.MeshStandardMaterial({ color: 0x245d39, roughness: 0.9 }),
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.35;
+  ground.position.y = -0.02;
   ground.receiveShadow = true;
   scene.add(ground);
 
-  for (let i = 0; i < 90; i += 1) {
-    const cone = new THREE.Mesh(
+  for (let i = 0; i < 80; i += 1) {
+    const tree = new THREE.Mesh(
       new THREE.ConeGeometry(1.8, 7, 7),
       new THREE.MeshStandardMaterial({ color: 0x154327, roughness: 0.8 }),
     );
-    cone.position.set((Math.random() - 0.5) * 430, 3, (Math.random() - 0.5) * 430);
-    cone.castShadow = true;
-    scene.add(cone);
+    tree.position.set((Math.random() - 0.5) * 460, 3.45, (Math.random() - 0.5) * 460);
+    tree.castShadow = true;
+    scene.add(tree);
   }
 }
 
@@ -202,17 +241,16 @@ function buildTrack(track) {
 
   roadWidth = track.roadWidth;
   curve = new THREE.CatmullRomCurve3(
-    track.points.map(([x, y, z]) => new THREE.Vector3(x, y, z)),
+    track.points.map(([x, y, z]) => new THREE.Vector3(x, 0, z)),
     true,
     "catmullrom",
     0.42,
   );
   curveLength = curve.getLength();
-  trackSamples = createTrackSamples(curve, 720);
+  trackSamples = createTrackSamples(curve, 820);
 
-  const roadGeometry = createRibbonGeometry(curve, roadWidth, 520, 0.03);
   const road = new THREE.Mesh(
-    roadGeometry,
+    createRibbonGeometry(curve, roadWidth, 560, 0.035),
     new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: 0.65, metalness: 0.03 }),
   );
   road.receiveShadow = true;
@@ -221,6 +259,7 @@ function buildTrack(track) {
   const borderMaterial = new THREE.MeshStandardMaterial({ color: 0xfff7ea, roughness: 0.55 });
   const redMaterial = new THREE.MeshStandardMaterial({ color: 0xdc2430, roughness: 0.55 });
   addTrackLines(trackGroup, curve, roadWidth, borderMaterial, redMaterial);
+  addBarriers(trackGroup, curve, roadWidth);
   addStartGate(trackGroup, curve, roadWidth);
   addPitStop(trackGroup, curve, track.pit, roadWidth);
 }
@@ -229,7 +268,9 @@ function createTrackSamples(path, count) {
   return Array.from({ length: count }, (_, index) => {
     const t = index / count;
     const center = path.getPointAt(t);
+    center.y = 0;
     const tangent = path.getTangentAt(t).normalize();
+    tangent.y = 0;
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
     return { t, center, tangent, normal };
   });
@@ -246,7 +287,7 @@ function createRibbonGeometry(path, width, segments, lift) {
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
     const left = center.clone().addScaledVector(normal, width / 2);
     const right = center.clone().addScaledVector(normal, -width / 2);
-    vertices.push(left.x, left.y + lift, left.z, right.x, right.y + lift, right.z);
+    vertices.push(left.x, lift, left.z, right.x, lift, right.z);
 
     if (i < segments) {
       const a = i * 2;
@@ -263,18 +304,43 @@ function createRibbonGeometry(path, width, segments, lift) {
 
 function addTrackLines(group, path, width, white, red) {
   const markerGeometry = new THREE.BoxGeometry(1.7, 0.12, 4.2);
-  for (let i = 0; i < 130; i += 1) {
-    const t = i / 130;
+  for (let i = 0; i < 150; i += 1) {
+    const t = i / 150;
     const center = path.getPointAt(t);
     const tangent = path.getTangentAt(t).normalize();
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
 
     [-1, 1].forEach((side) => {
       const marker = new THREE.Mesh(markerGeometry, i % 2 === 0 ? white : red);
-      marker.position.copy(center).addScaledVector(normal, side * (width / 2 + 0.45));
-      marker.position.y += 0.15;
+      marker.position.copy(center).addScaledVector(normal, side * (width / 2 + 0.5));
+      marker.position.y = 0.13;
       marker.rotation.y = Math.atan2(tangent.x, tangent.z);
       group.add(marker);
+    });
+  }
+}
+
+function addBarriers(group, path, width) {
+  const barrierMaterial = new THREE.MeshStandardMaterial({
+    color: 0xd8dde8,
+    roughness: 0.48,
+    metalness: 0.15,
+  });
+  const barrierGeometry = new THREE.BoxGeometry(1.35, 1.05, 5.1);
+  for (let i = 0; i < 180; i += 1) {
+    const t = i / 180;
+    const center = path.getPointAt(t);
+    const tangent = path.getTangentAt(t).normalize();
+    const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
+
+    [-1, 1].forEach((side) => {
+      const barrier = new THREE.Mesh(barrierGeometry, barrierMaterial);
+      barrier.position.copy(center).addScaledVector(normal, side * (width / 2 + 1.35));
+      barrier.position.y = 0.55;
+      barrier.rotation.y = Math.atan2(tangent.x, tangent.z);
+      barrier.castShadow = true;
+      barrier.receiveShadow = true;
+      group.add(barrier);
     });
   }
 }
@@ -284,11 +350,11 @@ function addStartGate(group, path, width) {
   const tangent = path.getTangentAt(0).normalize();
   const gate = new THREE.Group();
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
-  const bar = new THREE.Mesh(new THREE.BoxGeometry(width + 6, 0.18, 1.2), material);
-  bar.position.y = 0.18;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(width + 5, 0.16, 1.2), material);
+  bar.position.y = 0.13;
   gate.add(bar);
   gate.position.copy(start);
-  gate.position.y += 0.18;
+  gate.position.y = 0.12;
   gate.rotation.y = Math.atan2(tangent.x, tangent.z) + Math.PI / 2;
   group.add(gate);
 }
@@ -298,11 +364,11 @@ function addPitStop(group, path, pitT, width) {
   const tangent = path.getTangentAt(pitT).normalize();
   const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
   const pit = new THREE.Mesh(
-    new THREE.BoxGeometry(10, 0.16, 18),
+    new THREE.BoxGeometry(11, 0.16, 19),
     new THREE.MeshStandardMaterial({ color: 0x28d97a, emissive: 0x073b20, roughness: 0.5 }),
   );
-  pit.position.copy(center).addScaledVector(normal, width / 2 + 4.5);
-  pit.position.y += 0.1;
+  pit.position.copy(center).addScaledVector(normal, width / 2 - 2.8);
+  pit.position.y = 0.1;
   pit.rotation.y = Math.atan2(tangent.x, tangent.z);
   group.add(pit);
 }
@@ -375,27 +441,29 @@ function startRace(mode) {
     return;
   }
 
-  if (mode === "tournament" && tournamentCooldownLeft() > 0) {
-    showMessage(`Турнир будет доступен через ${formatCooldown(tournamentCooldownLeft())}.`);
+  if ((mode === "tournament" || mode === "duel") && competitionCooldownLeft() > 0) {
+    showMessage(`Соревнование будет доступно через ${formatCooldown(competitionCooldownLeft())}.`);
     return;
   }
 
   state = createInitialState();
   state.mode = mode;
   state.running = true;
-  if (mode === "tournament") {
-    save.lastTournamentAt = Date.now();
+  state.countdown = 3.25;
+  clearBots();
+
+  if (mode === "tournament" || mode === "duel") {
+    save.lastCompetitionAt = Date.now();
     persistSave();
-  } else {
-    clearBots();
   }
 
   menu.classList.add("hidden");
   hideMessage();
   buildTrack(TRACKS[trackSelect.value]);
   buildCar(CARS[carSelect.value]);
-  if (mode === "tournament") spawnBots();
   resetCarToStart();
+  if (mode === "tournament") spawnTournamentBots();
+  if (mode === "duel") spawnDuelBot();
   refreshUi();
 }
 
@@ -431,6 +499,7 @@ function onKeyDown(event) {
 
   if (event.code === "Escape") {
     state.running = false;
+    state.raceActive = false;
     clearBots();
     menu.classList.remove("hidden");
     showMessage("Пауза. Можно поменять трассу, сложность, болид или режим.");
@@ -440,9 +509,9 @@ function onKeyDown(event) {
 
   if (event.code === "KeyW") {
     const now = performance.now();
-    if (now - lastWPress < 320 && state.running) {
-      boostTimer = 0.9;
-      showMessage("<strong>Двойное W!</strong> Ускорение включено.");
+    if (now - lastWPress < 340 && state.raceActive) {
+      boostTimer = 0.75;
+      showMessage("<strong>Двойное W!</strong> Короткое ускорение включено.");
     }
     lastWPress = now;
   }
@@ -459,44 +528,59 @@ function animate() {
 
 function update(delta) {
   if (state.running && !state.finished) {
-    updateDriving(delta);
-    updateBots(delta);
+    updateCountdown(delta);
+    if (state.raceActive) {
+      updateDriving(delta);
+      updateBots(delta);
+    }
   }
   updateCamera(delta);
   updateHud();
-  updateTournamentInfo();
+  updateCompetitionInfo();
+}
+
+function updateCountdown(delta) {
+  if (state.raceActive || state.countdown <= 0) return;
+  state.countdown = Math.max(0, state.countdown - delta);
+  const count = Math.ceil(state.countdown);
+  if (count > 0) {
+    showMessage(`<strong>${count}</strong>`);
+    return;
+  }
+  state.raceActive = true;
+  state.startedTimer = true;
+  state.progressBeforeLapCheck = state.progress;
+  showMessage("<strong>Старт!</strong>");
 }
 
 function updateDriving(delta) {
   const difficulty = DIFFICULTIES[difficultySelect.value];
   const track = TRACKS[trackSelect.value];
   const maxSpeed = state.health < 45 ? difficulty.topSpeed * 0.55 : difficulty.topSpeed;
-  const acceleration = keys.has("KeyW") ? 25 : -7;
-  const brake = keys.has("KeyS") ? 32 : 0;
-  const boost = boostTimer > 0 ? 18 : 0;
+  const acceleration = keys.has("KeyW") ? difficulty.acceleration : -8;
+  const brake = keys.has("KeyS") ? difficulty.brake : 0;
+  const boost = boostTimer > 0 ? 8 : 0;
   boostTimer = Math.max(0, boostTimer - delta);
 
-  if (keys.has("KeyW")) state.startedTimer = true;
-  if (state.startedTimer) state.elapsed += delta;
-
+  state.elapsed += delta;
   state.speed += (acceleration + boost - brake) * delta;
   state.speed = THREE.MathUtils.clamp(state.speed, 0, maxSpeed);
 
   const turn = (keys.has("KeyA") ? 1 : 0) - (keys.has("KeyD") ? 1 : 0);
-  const steeringPower = (0.7 + Math.min(state.speed / maxSpeed, 1) * 1.9) * difficulty.grip;
-  if (state.speed > 1) state.heading += turn * steeringPower * delta;
+  const steeringPower = (0.9 + Math.min(state.speed / maxSpeed, 1) * 2.25) * difficulty.grip;
+  if (state.speed > 0.8) state.heading += turn * steeringPower * delta;
 
   const forward = new THREE.Vector3(Math.sin(state.heading), 0, Math.cos(state.heading));
   state.position.addScaledVector(forward, state.speed * delta);
+  state.position.y = CAR_HEIGHT;
 
   const nearest = findNearestTrackPoint(state.position);
   state.progress = nearest.t;
   state.lateral = nearest.lateral;
   state.nearestIndex = nearest.index;
-  state.position.y = nearest.center.y + 0.58;
 
-  updateLapDistance(nearest.t);
-  checkTrackLimits(nearest, difficulty);
+  handleBarrierCollision(nearest, difficulty);
+  updateLapDistance(state.progress);
   updatePitStop(track, delta);
   placeCar();
 }
@@ -520,8 +604,21 @@ function findNearestTrackPoint(position) {
   return best;
 }
 
+function handleBarrierCollision(nearest, difficulty) {
+  const limit = roadWidth / 2 - 1.25;
+  if (Math.abs(nearest.lateral) <= limit) return;
+
+  const side = Math.sign(nearest.lateral);
+  const corrected = nearest.center.clone().addScaledVector(nearest.normal, side * limit);
+  state.position.x = corrected.x;
+  state.position.z = corrected.z;
+  state.position.y = CAR_HEIGHT;
+  state.lateral = side * limit;
+  state.speed *= 0.62;
+  damageCar(difficulty.crash * 0.38, "Удар о барьер. Болид остался на трассе.");
+}
+
 function updateLapDistance(progress) {
-  if (!state.startedTimer) return;
   let deltaProgress = progress - state.progressBeforeLapCheck;
   if (!Number.isFinite(deltaProgress)) {
     state.progressBeforeLapCheck = progress;
@@ -534,15 +631,6 @@ function updateLapDistance(progress) {
 
   if (state.distanceAroundLap >= 1) {
     finishRace(TRACKS[trackSelect.value]);
-  }
-}
-
-function checkTrackLimits(nearest, difficulty) {
-  const limit = roadWidth / 2 - 1.1;
-  const offTrack = Math.abs(nearest.lateral) > limit || nearest.distance > roadWidth / 2 + 1.4;
-  if (offTrack) {
-    state.speed *= 0.965;
-    damageCar(difficulty.crash * 0.08, "Ты выехал за край трассы. Поворачивай A и D, чтобы вернуться.");
   }
 }
 
@@ -561,7 +649,7 @@ function damageCar(amount, text) {
   } else {
     showMessage(text);
   }
-  state.crashCooldown = 0.3;
+  state.crashCooldown = 0.32;
 }
 
 function updatePitStop(track, delta) {
@@ -569,9 +657,9 @@ function updatePitStop(track, delta) {
     Math.abs(state.progress - track.pit),
     1 - Math.abs(state.progress - track.pit),
   );
-  const inPit = distanceToPit < 0.035 && Math.abs(state.lateral) > roadWidth / 2 - 2.8;
+  const inPit = distanceToPit < 0.035 && Math.abs(state.lateral) > roadWidth / 2 - 4.2;
 
-  if (inPit && keys.has("KeyS") && state.speed < 10) {
+  if (inPit && keys.has("KeyS") && state.speed < 8) {
     state.speed *= 0.88;
     state.repairProgress += delta;
     showMessage("Пит-стоп: ремонт идёт, держи S и стой в зелёной зоне.");
@@ -588,9 +676,10 @@ function updatePitStop(track, delta) {
 function finishRace(track) {
   state.finished = true;
   state.running = false;
+  state.raceActive = false;
 
-  if (state.mode === "tournament") {
-    finishTournament();
+  if (state.mode === "tournament" || state.mode === "duel") {
+    finishCompetition();
     clearBots();
     return;
   }
@@ -605,7 +694,6 @@ function finishRace(track) {
   }
   persistSave();
   refreshUi();
-  clearBots();
   showMessage(
     `<strong>Финиш!</strong> Время ${formatTime(state.elapsed)}. ` +
       `${isRecord ? `Новый рекорд! +${reward} монет.` : "Рекорд не побит, монеты не начислены."}`,
@@ -613,37 +701,49 @@ function finishRace(track) {
   setTimeout(() => menu.classList.remove("hidden"), 1200);
 }
 
-function finishTournament() {
+function finishCompetition() {
   const bestBotTime = Math.min(...bots.map((bot) => bot.finishTime));
   const won = state.elapsed < bestBotTime;
-  if (won) save.coins += 100;
+  const reward = state.mode === "duel" ? RIVAL_LEVELS[rivalDifficultySelect.value].reward : 100;
+  if (won) save.coins += reward;
   persistSave();
   refreshUi();
+  const modeName = state.mode === "duel" ? "Дуэль окончена" : "Турнир окончен";
   showMessage(
-    `<strong>Турнир окончен!</strong> Твоё время ${formatTime(state.elapsed)}, ` +
-      `лучший бот ${formatTime(bestBotTime)}. ${won ? "Победа! +100 монет." : "Боты быстрее, монеты не начислены."}`,
+    `<strong>${modeName}!</strong> Твоё время ${formatTime(state.elapsed)}, ` +
+      `лучший бот ${formatTime(bestBotTime)}. ${won ? `Победа! +${reward} монет.` : "Бот быстрее, монеты не начислены."}`,
   );
   setTimeout(() => menu.classList.remove("hidden"), 1400);
 }
 
-function spawnBots() {
+function spawnTournamentBots() {
   clearBots();
-  const track = TRACKS[trackSelect.value];
-  const colors = [
-    { primary: 0xe9eef8, secondary: 0x222222 },
-    { primary: 0xff8b20, secondary: 0x1d1d1d },
-    { primary: 0x9b5cff, secondary: 0xffffff },
+  const configs = [
+    RIVALS.comet,
+    RIVALS.storm,
+    RIVALS.shadow,
+    RIVALS.silver,
   ];
-  bots = colors.map((config, index) => {
-    const model = createCarModel(config, 0.86);
-    scene.add(model);
-    return {
-      model,
-      offset: (index - 1) * 2.6,
-      progress: 0,
-      finishTime: track.botBaseTime + index * 2.8 + Math.random() * 6,
-    };
-  });
+  bots = configs.map((config, index) => createBot(config, (index - 1.5) * 3.35, index, 0));
+}
+
+function spawnDuelBot() {
+  clearBots();
+  const rival = RIVALS[rivalSelect.value];
+  const level = RIVAL_LEVELS[rivalDifficultySelect.value];
+  bots = [createBot(rival, -3.6, 0, level.bonusTime)];
+}
+
+function createBot(config, offset, index, bonusTime) {
+  const track = TRACKS[trackSelect.value];
+  const model = createCarModel(config, 0.86);
+  scene.add(model);
+  return {
+    model,
+    offset,
+    progress: 0,
+    finishTime: Math.max(22, track.botBaseTime + bonusTime + index * 2.4 + Math.random() * 4),
+  };
 }
 
 function clearBots() {
@@ -652,14 +752,14 @@ function clearBots() {
 }
 
 function updateBots(delta) {
-  if (state.mode !== "tournament") return;
+  if (state.mode !== "tournament" && state.mode !== "duel") return;
   bots.forEach((bot) => {
     bot.progress = Math.min(0.999, bot.progress + delta / bot.finishTime);
     const center = curve.getPointAt(bot.progress);
     const tangent = curve.getTangentAt(bot.progress).normalize();
     const normal = new THREE.Vector3(-tangent.z, 0, tangent.x).normalize();
     bot.model.position.copy(center).addScaledVector(normal, bot.offset);
-    bot.model.position.y += 0.58;
+    bot.model.position.y = CAR_HEIGHT;
     bot.model.rotation.y = Math.atan2(tangent.x, tangent.z);
   });
 }
@@ -668,18 +768,20 @@ function resetCarToStart() {
   const start = curve.getPointAt(0);
   const tangent = curve.getTangentAt(0).normalize();
   state.position.copy(start);
-  state.position.y += 0.58;
+  state.position.y = CAR_HEIGHT;
   state.heading = Math.atan2(tangent.x, tangent.z);
   state.progress = 0;
   state.progressBeforeLapCheck = 0;
   state.distanceAroundLap = 0;
+  state.lateral = 0;
   placeCar();
 }
 
 function placeCar() {
   car.position.copy(state.position);
+  car.position.y = CAR_HEIGHT;
   car.rotation.y = state.heading;
-  car.rotation.z = THREE.MathUtils.clamp(-state.lateral * 0.025, -0.18, 0.18);
+  car.rotation.z = THREE.MathUtils.clamp(-state.lateral * 0.018, -0.14, 0.14);
 }
 
 function updateCamera(delta) {
@@ -688,8 +790,8 @@ function updateCamera(delta) {
   const target = car.position.clone().add(new THREE.Vector3(0, 2.2, 0));
   const desired = car.position
     .clone()
-    .addScaledVector(forward, -12)
-    .add(new THREE.Vector3(0, 6.4, 0));
+    .addScaledVector(forward, -13)
+    .add(new THREE.Vector3(0, 7, 0));
   camera.position.lerp(desired, Math.min(1, delta * 4.5));
   camera.lookAt(target);
 }
@@ -699,7 +801,15 @@ function updateHud() {
   speedLabel.textContent = Math.round(state.speed * 5.2);
   healthLabel.textContent = `${Math.round(state.health)}%`;
   healthLabel.style.color = state.health < 45 ? "var(--danger)" : "var(--text)";
-  modeLabel.textContent = state.mode === "tournament" ? "Турнир" : "Один круг";
+  if (state.countdown > 0 && !state.raceActive) {
+    modeLabel.textContent = `Старт ${Math.ceil(state.countdown)}`;
+  } else if (state.mode === "duel") {
+    modeLabel.textContent = "Дуэль";
+  } else if (state.mode === "tournament") {
+    modeLabel.textContent = "Турнир";
+  } else {
+    modeLabel.textContent = "Один круг";
+  }
 }
 
 function refreshUi() {
@@ -707,7 +817,7 @@ function refreshUi() {
   updateRecordLabel();
   updateCarSelect();
   updateShopInfo();
-  updateTournamentInfo();
+  updateCompetitionInfo();
 }
 
 function updateRecordLabel() {
@@ -733,24 +843,28 @@ function updateShopInfo() {
     ? `${selectedCar.name} уже доступна.`
     : `Нужно ${selectedCar.price} монет. Сейчас у тебя ${save.coins}.`;
   startButton.disabled = !owned;
-  tournamentButton.disabled = !owned || tournamentCooldownLeft() > 0;
+  tournamentButton.disabled = !owned || competitionCooldownLeft() > 0;
+  duelButton.disabled = !owned || competitionCooldownLeft() > 0;
 }
 
-function updateTournamentInfo() {
-  const left = tournamentCooldownLeft();
+function updateCompetitionInfo() {
+  const left = competitionCooldownLeft();
   tournamentInfo.textContent =
     left > 0
-      ? `Турнир снова доступен через ${formatCooldown(left)}.`
-      : "Турнир доступен: победа над ботами даёт 100 монет.";
-  if (!state.running) tournamentButton.disabled = !ownsSelectedCar() || left > 0;
+      ? `Соревнование снова доступно через ${formatCooldown(left)}.`
+      : "Турнир: 4 бота, победа +100. Дуэль: выбери одного бота и сложность.";
+  if (!state.running) {
+    tournamentButton.disabled = !ownsSelectedCar() || left > 0;
+    duelButton.disabled = !ownsSelectedCar() || left > 0;
+  }
 }
 
 function ownsSelectedCar() {
   return save.ownedCars.includes(carSelect.value);
 }
 
-function tournamentCooldownLeft() {
-  return Math.max(0, save.lastTournamentAt + TOURNAMENT_COOLDOWN_MS - Date.now());
+function competitionCooldownLeft() {
+  return Math.max(0, save.lastCompetitionAt + COMPETITION_COOLDOWN_MS - Date.now());
 }
 
 function recordKey() {
@@ -761,7 +875,7 @@ function showMessage(html) {
   message.innerHTML = html;
   message.classList.remove("hidden");
   clearTimeout(showMessage.timeout);
-  showMessage.timeout = setTimeout(hideMessage, 3200);
+  showMessage.timeout = setTimeout(hideMessage, 1200);
 }
 
 function hideMessage() {
@@ -791,13 +905,17 @@ function loadSave() {
 }
 
 function normalizeSave(rawSave) {
+  const legacyTournament = Number.isFinite(rawSave.lastTournamentAt) ? rawSave.lastTournamentAt : 0;
   const nextSave = {
     coins: Number.isFinite(rawSave.coins) ? rawSave.coins : 0,
     records: rawSave.records && typeof rawSave.records === "object" ? rawSave.records : {},
     ownedCars: Array.isArray(rawSave.ownedCars) ? rawSave.ownedCars : ["aramco"],
-    lastTournamentAt: Number.isFinite(rawSave.lastTournamentAt) ? rawSave.lastTournamentAt : 0,
+    lastCompetitionAt: Number.isFinite(rawSave.lastCompetitionAt)
+      ? rawSave.lastCompetitionAt
+      : legacyTournament,
   };
   if (!nextSave.ownedCars.includes("aramco")) nextSave.ownedCars.push("aramco");
+  nextSave.ownedCars = nextSave.ownedCars.filter((carKey) => CARS[carKey]);
   return nextSave;
 }
 

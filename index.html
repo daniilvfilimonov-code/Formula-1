@@ -15,8 +15,8 @@
           <span class="badge">3D Browser Race</span>
           <h1>Dan Formula 1</h1>
           <p>
-            Выбери трассу, сложность и машину. Сначала доступна только бесплатная
-            Aramco, остальные болиды покупаются за монеты.
+            Плоские трассы, широкая дорога, барьеры по краям и старт после отсчёта
+            3, 2, 1. Сначала у тебя 0 монет и бесплатная Aramco.
           </p>
         </div>
 
@@ -41,11 +41,20 @@
 
           <label>
             Машина
-            <select id="car-select">
-              <option value="aramco">Aramco</option>
-              <option value="mercedes">Mercedes</option>
-              <option value="redbull">Red Bull</option>
-              <option value="ferrari">Ferrari</option>
+            <select id="car-select"></select>
+          </label>
+
+          <label>
+            Бот для дуэли
+            <select id="rival-select"></select>
+          </label>
+
+          <label>
+            Сложность бота
+            <select id="rival-difficulty-select">
+              <option value="easy">Лёгкий бот</option>
+              <option value="normal" selected>Средний бот</option>
+              <option value="hard">Сложный бот</option>
             </select>
           </label>
         </div>
@@ -57,10 +66,13 @@
 
         <div class="button-row">
           <button id="start-button" type="button">Один круг на рекорд</button>
-          <button id="tournament-button" class="secondary-button" type="button">Турнир с ботами</button>
+          <button id="tournament-button" class="secondary-button" type="button">Турнир с 4 ботами</button>
+          <button id="duel-button" class="secondary-button" type="button">Дуэль с выбранным ботом</button>
         </div>
 
-        <p id="tournament-info" class="small-note">Турнир доступен: победа над ботами даёт 100 монет.</p>
+        <p id="tournament-info" class="small-note">
+          Турнир: 4 бота, победа +100. Дуэль: выбери одного бота и сложность.
+        </p>
       </section>
 
       <section id="hud" class="hud" aria-live="polite">
